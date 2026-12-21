@@ -14,7 +14,11 @@ const INTERVAL_MS = Math.max(1, Number(process.env.IP_SYNC_INTERVAL_MIN) || 5) *
 const IP_SOURCES = [
   'https://api.ipify.org?format=json',
   'https://ipinfo.io/json',
-  'https://api.myip.com'
+  'https://api.myip.com',
+  'https://icanhazip.com',
+  'https://ifconfig.me/ip',
+  'https://ident.me',
+  'https://api.ipify.org'
 ];
 
 function apiPath() {
@@ -33,11 +37,18 @@ async function fetchPublicIp() {
       });
       clearTimeout(timer);
       if (!res.ok) continue;
-      const data = await res.json();
-      const ip = data.ip || data.query || data.ipAddress || data.ip_addr;
-      if (typeof ip === 'string' && /^(\d{1,3}\.){3}\d{1,3}$/.test(ip.trim())) {
-        return ip.trim();
+      const raw = (await res.text()).trim();
+      let ip = raw;
+      if (raw.startsWith('{')) {
+        try {
+          const data = JSON.parse(raw);
+          ip = data.ip || data.query || data.ipAddress || data.ip_addr || '';
+        } catch {
+          ip = '';
+        }
       }
+      ip = String(ip).trim();
+      if (/^(\d{1,3}\.){3}\d{1,3}$/.test(ip)) return ip;
     } catch {
       if (controller) clearTimeout(controller.signal);
     }
